@@ -24,3 +24,6 @@ myPy/log_busnet_*.txt
 myPy/outputs/pickles/
 myPy/tests/out/
 myPy/tests_t2/out/
+
+# C-tests (EXP-HB-006): output
+myPy/tests_c/out/
