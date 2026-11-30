@@ -27,3 +27,6 @@ myPy/tests_t2/out/
 
 # C-tests (EXP-HB-006): output
 myPy/tests_c/out/
+
+# E-tests (EXP-HB-008): output
+myPy/tests_e/out/
