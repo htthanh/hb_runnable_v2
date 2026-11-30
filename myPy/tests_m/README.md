@@ -45,7 +45,7 @@ Riêng `m_run.py` khác nhau giữa hai repo, vì mỗi repo chỉ chạy code c
 ## Chống nhầm và chống dùng lại sai kết quả cũ
 - **Độ mới của output:** RUN_ID bắt buộc bắt đầu bằng `M-`; thư mục `out/<RUN_ID>` đã tồn tại thì preflight dừng; một thư mục run đã có `manifest.json` hoặc không rỗng thì không ghi đè.
 - **Băm output:** mỗi lần chạy băm sha256 mọi file output (record, `path_metrics`, `counts`, `metrics_ref`, `stop_attribs`, các CSV của v6) và ghi vào `manifest.json`. `m_compare.py` băm lại trước khi so; nếu có file thiếu hoặc đã đổi thì trả exit 3 và **không so**.
-- **Manifest hai bên phải khớp:** run_id, test_id, seed, cửa sổ, sha256 của mẫu, allStops, số stop, môi trường (host, platform, python, numpy, pandas, cpu_count), sha256 của 5 input chung. Không repo nào được có file đã track bị sửa.
+- **Manifest hai bên phải khớp:** run_id, test_id, seed, cửa sổ, sha256 của mẫu, allStops, số stop, môi trường (host, platform, python, numpy, pandas, cpu_count), sha256 của 5 input chung (bản copy của P2 so với golden mà MY đọc). Không repo nào được có file đã track bị sửa.
 - **Đồ thị MY được dựng lại từ đầu** trong mỗi RUN_ID (`m_run.py prep`). Chỉ được dùng lại đồ thị của một RUN_ID `M-` khác (`MY_PREP_FROM`) khi trùng tất cả các điều kiện sau:
   - cửa sổ;
   - sha256 của 5 input;
@@ -57,10 +57,13 @@ Riêng `m_run.py` khác nhau giữa hai repo, vì mỗi repo chỉ chạy code c
 - **Tóm tắt chỉ đọc đúng RUN_ID:** `m_summary.py` chỉ đọc manifest và compare của chính RUN_ID và kiểm `run_id`/`experiment` của từng manifest. Không có số liệu nào được lấy từ T/F/C/D/E.
 
 ## Độc lập dữ liệu và độc lập với các test khác
-- **Input:** mỗi repo chỉ đọc input trong chính nó, dưới dạng bản copy, không dùng symlink.
-  - P2 đọc `myPy/outputs/pickles/`: 4 pickle của E-tests cộng `ndIDict_v2.pkl`. File thứ năm chỉ được thêm vào, các file cũ không đổi, nên E-tests không bị ảnh hưởng.
-  - MY đọc `data/pickles/` (5 pickle) và `data/stopSeq/`.
-  - `m_setup_inputs.sh` kiểm sha256 với nguồn golden (chỉ đọc), và kiểm rằng 5 pickle của hai repo trùng nhau.
+- **Input:**
+  - **P2** đọc bản copy trong chính repo, theo quy tắc cô lập của `hb_runnable_v2`: `myPy/outputs/pickles/` gồm 4 pickle của E-tests cộng `ndIDict_v2.pkl`. File thứ năm chỉ được thêm vào, các file cũ không đổi, nên E-tests không bị ảnh hưởng.
+  - **MY** đọc **trực tiếp** từ golden, không copy (quyết định của Thanh ngày 2026-12-01): `<GOLD>/myPy/outputs/pickles/` (5 pickle) và `<GOLD>/data/stopSeq/`, với `GOLD` mặc định là `~/htthanhdata/src/busnet-master-original`. Golden chỉ được đọc:
+    - bước 1 và bước 2 chỉ ghi vào `tests_m/out/<RUN_ID>/prep/`;
+    - `m_run.py prep` dừng nếu golden nằm trong repo hoặc chứa thư mục output;
+    - sha256 của 5 pickle và của `stopSeq` được tính trước và sau `prep`; nếu khác nhau thì dừng với lỗi.
+  - `m_setup_inputs.sh` copy file còn thiếu vào phía P2 và kiểm 5 pickle của P2 trùng sha256 với golden. `m_compare.py` kiểm lại 5 sha256 này giữa hai manifest.
 
 | | T | F | C | D | E | **M** |
 |---|---|---|---|---|---|---|
@@ -105,7 +108,7 @@ Các điều kiện giống C-tests và E-tests:
 | Mx | 2 × 50, seed 89 | mỗi bên 1 lần | tự kiểm nhanh (smoke); R1 và R2 |
 
 Các ước lượng sau là suy luận, chưa đo:
-- `prep` của MY tốn nhiều thời gian nhất. Bước 1 duyệt khoảng 44 triệu dòng `dfAllTransfers` bằng `iterrows` và giữ khoảng 9 GB CSV trong bộ nhớ.
+- `prep` của MY tốn nhiều thời gian nhất. Bước 1 duyệt 75.151.031 dòng `dfAllTransfers` (đã đếm trên bản `type34_20251227.csv`) bằng `iterrows` và giữ khoảng 9 GB CSV trong bộ nhớ.
 - Kernel của MY viết bằng Python thuần. Theo C-tests, kernel `heap` của hb_fast_python chậm hơn P2 khoảng 2,2–2,4 lần cho mỗi lần tìm kiếm, nên M3 phía MY có thể vượt 30 phút.
 - Preflight của M3 yêu cầu `MemAvailable` ≥ 100 GB.
 
@@ -113,7 +116,7 @@ Các ước lượng sau là suy luận, chưa đo:
 ```bash
 cd ~/hb_runnable_v2 && git pull
 cd ~ && [ -d hb_my_python ] || git clone https://github.com/htthanh/hb_my_python.git; cd ~/hb_my_python && git pull
-bash ~/hb_runnable_v2/myPy/tests_m/m_setup_inputs.sh                 # Bước 0: kiểm input của 2 repo
+bash ~/hb_runnable_v2/myPy/tests_m/m_setup_inputs.sh                 # Bước 0: kiểm input (copy phần còn thiếu cho P2; MY đọc thẳng golden)
 tmux new -s m
 conda activate htt_env          # cần numpy, pandas, igraph, pyproj (pyproj cho bước 1 của MY)
 cd ~/hb_runnable_v2/myPy/tests_m

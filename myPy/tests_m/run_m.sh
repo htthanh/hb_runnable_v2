@@ -10,6 +10,7 @@
 #
 # Bien moi truong (mac dinh):
 #   V2 ($HOME/hb_runnable_v2)  MY ($HOME/hb_my_python)  PY (python)  WINDOW (7,10)
+#   GOLD ($HOME/htthanhdata/src/busnet-master-original) -- MY doc input TRUC TIEP tu day (chi doc, khong copy)
 #   MAX_LOAD (1.0)  PIN_CPU (2; de trong = khong ghim CPU)  MIN_MEM_GB_M3 (100)  MY_PREP_FROM (rong = dung moi)
 #   M1: M1_NFR (10)  M1_SEED (73) M1_REPS (3)   -- 10 stopFr x toan bo stopTo, 1 process, moi ben 3 lan
 #   M2: M2_NFR (40)  M2_SEED (79) M2_REPS (2)   -- 40 stopFr x toan bo stopTo, 1 process, moi ben 2 lan
@@ -18,6 +19,7 @@
 set -uo pipefail
 V2=${V2:-$HOME/hb_runnable_v2}
 MY=${MY:-$HOME/hb_my_python}
+GOLD=${GOLD:-$HOME/htthanhdata/src/busnet-master-original}
 PY=${PY:-python}
 RUN_ID=${RUN_ID:?dat RUN_ID, vd RUN_ID=M-20261201}
 TESTS=${TESTS:-"M1 M2 M3"}
@@ -51,9 +53,9 @@ grep -q "class HeapSearch" "$MY"/29_part_b591b1_*_v6-2026.py 2>/dev/null || die 
 [ -f "$MY/29_part_b591a_v6-2026_build_graph.py" ] && [ -f "$MY/29_part_b591c_v6-2026_postproc.py" ] || die "MY thieu builder/postproc"
 for f in GttTransit_v2.pkl dfNdDetails_v2.pkl dfAllTransfers.pkl stopPairsDist.pkl ndIDict_v2.pkl; do
   p=$V2/myPy/outputs/pickles/$f; [ -f "$p" ] && [ ! -L "$p" ] || die "thieu $p hoac la symlink (chay m_setup_inputs.sh)"
-  p=$MY/data/pickles/$f; [ -f "$p" ] && [ ! -L "$p" ] || die "thieu $p hoac la symlink (chay m_setup_inputs.sh)"
+  p=$GOLD/myPy/outputs/pickles/$f; [ -f "$p" ] || die "thieu input golden $p"
 done
-[ -d "$MY/data/stopSeq" ] && [ ! -L "$MY/data/stopSeq" ] || die "thieu $MY/data/stopSeq (chay m_setup_inputs.sh)"
+[ -d "$GOLD/data/stopSeq" ] || die "thieu $GOLD/data/stopSeq"
 $PY -c "import numpy, pandas, igraph, pyproj" 2>/dev/null || die "moi truong thieu numpy/pandas/igraph/pyproj (buoc 1 cua MY can igraph + pyproj)"
 [ -e "$O2" ] && die "$O2 da ton tai - doi RUN_ID"
 [ -e "$OM" ] && die "$OM da ton tai - doi RUN_ID"
@@ -80,9 +82,9 @@ FAIL=0
 # ---------- MY: buoc 1 + 2 (do thi v6), mot lan cho RUN_ID ----------
 echo "[$(ts)] START prep MY"
 if [ -n "$MY_PREP_FROM" ]; then
-  (cd "$DM" && $PY m_run.py prep --run-id "$RUN_ID" --window "$WINDOW" --reuse-from "$MY_PREP_FROM") || die "MY prep (reuse) that bai"
+  (cd "$DM" && $PY m_run.py prep --run-id "$RUN_ID" --window "$WINDOW" --gold "$GOLD" --reuse-from "$MY_PREP_FROM") || die "MY prep (reuse) that bai"
 else
-  (cd "$DM" && $PY m_run.py prep --run-id "$RUN_ID" --window "$WINDOW") || die "MY prep that bai"
+  (cd "$DM" && $PY m_run.py prep --run-id "$RUN_ID" --window "$WINDOW" --gold "$GOLD") || die "MY prep that bai"
 fi
 echo "[$(ts)] END   prep MY"
 

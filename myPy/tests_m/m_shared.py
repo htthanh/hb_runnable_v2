@@ -11,7 +11,8 @@ Khung giong E-tests (EXP-HB-008), khac o:
 Nguyen tac chong nham / chong "muon" ket qua:
 - RUN_ID bat buoc 'M-'; seed cua T0/T1/T2/F/C/D/E bi cam; output chi ghi vao <tests_dir>/out/<RUN_ID>/; thu muc
   run da co manifest.json thi khong ghi de; khong doc output cua test khac (FOREIGN_OUT_DIRS).
-- Moi repo chi doc input trong CHINH no (copy, khong symlink), sha256 ghi trong manifest; e_compare doi chieu.
+- Input: P2 doc ban copy trong chinh repo (quy tac co lap cua hb_runnable_v2); MY doc TRUC TIEP tu golden, chi doc
+  (sha256 truoc va sau prep phai giong nhau). sha256 5 input ghi trong manifest; m_compare doi chieu hai ben.
 - Moi file output (record, metric) duoc bam sha256 khi ket thuc lan chay va ghi vao manifest; m_compare.py bam lai
   truoc khi so va tu choi (exit 3) neu file da bi thay doi hoac thieu.
 - Do thi cua MY duoc dung lai tu dau trong moi RUN_ID (m_run.py prep); chi duoc dung lai cua RUN_ID 'M-' khac khi
@@ -129,6 +130,41 @@ def input_files(data_dir, names):
         require_inside(p, 'input')
         out[fn] = p
     return out
+
+
+# Golden (hb_runnable / busnet-master-original): phia MY doc input TRUC TIEP tu day, CHI DOC (khong copy, khong ghi).
+DEFAULT_GOLD = os.path.join(os.path.expanduser('~'), 'htthanhdata', 'src', 'busnet-master-original')
+
+
+def gold_dirs(gold):
+    gold = os.path.realpath(gold)
+    return gold, os.path.join(gold, 'myPy', 'outputs', 'pickles'), os.path.join(gold, 'data', 'stopSeq')
+
+
+def gold_input_files(gold, names):
+    """Duong dan input trong golden (chi doc). Golden phai nam NGOAI repo dang chay va ngoai moi thu muc output."""
+    root, pickles, _ = gold_dirs(gold)
+    if root == REPO_ROOT or root.startswith(REPO_ROOT + os.sep) or OUT_ROOT.startswith(root + os.sep):
+        raise SystemExit('ERROR: golden %s trung / chua repo hoac thu muc output' % root)
+    out = {}
+    for fn in names:
+        p = os.path.join(pickles, fn)
+        if not os.path.isfile(p):
+            raise SystemExit('ERROR: thieu input golden %s' % p)
+        out[fn] = p
+    return out
+
+
+def tree_sha256(folder):
+    """sha256 cua mot thu muc nho (vd stopSeq): bam danh sach (duong dan tuong doi, sha256 file) da sap xep."""
+    items = []
+    for dp, _, fns in os.walk(folder):
+        for fn in fns:
+            p = os.path.join(dp, fn)
+            items.append((os.path.relpath(p, folder), sha256_file(p)))
+    if not items:
+        raise SystemExit('ERROR: thu muc %s rong hoac khong ton tai' % folder)
+    return sha256_obj(sorted(items))
 
 
 def env_info():
