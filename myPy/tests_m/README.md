@@ -59,7 +59,7 @@ Riêng `m_run.py` khác nhau giữa hai repo, vì mỗi repo chỉ chạy code c
 ## Độc lập dữ liệu và độc lập với các test khác
 - **Input:**
   - **P2** đọc bản copy trong chính repo, theo quy tắc cô lập của `hb_runnable_v2`: `myPy/outputs/pickles/` gồm 4 pickle của E-tests cộng `ndIDict_v2.pkl`. File thứ năm chỉ được thêm vào, các file cũ không đổi, nên E-tests không bị ảnh hưởng.
-  - **MY** đọc **trực tiếp** từ golden, không copy (quyết định của Thanh ngày 2026-12-01): `<GOLD>/myPy/outputs/pickles/` (5 pickle) và `<GOLD>/data/stopSeq/`, với `GOLD` mặc định là `~/htthanhdata/src/busnet-master-original`. Golden chỉ được đọc:
+  - **MY** đọc **trực tiếp** từ golden, không copy (quyết định của Thanh ngày 2026-11-30): `<GOLD>/myPy/outputs/pickles/` (5 pickle) và `<GOLD>/data/stopSeq/`, với `GOLD` mặc định là `~/htthanhdata/src/busnet-master-original`. Golden chỉ được đọc:
     - bước 1 và bước 2 chỉ ghi vào `tests_m/out/<RUN_ID>/prep/`;
     - `m_run.py prep` dừng nếu golden nằm trong repo hoặc chứa thư mục output;
     - sha256 của 5 pickle và của `stopSeq` được tính trước và sau `prep`; nếu khác nhau thì dừng với lỗi.

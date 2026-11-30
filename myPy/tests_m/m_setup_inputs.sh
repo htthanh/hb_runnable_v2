@@ -3,7 +3,7 @@
 #   hb_runnable_v2 : myPy/outputs/pickles/{GttTransit_v2,dfNdDetails_v2,dfAllTransfers,stopPairsDist,ndIDict_v2}.pkl
 #                    COPY trong repo (quy tac co lap cua hb_runnable_v2, 2026-11-27): 4 file dau da co tu E-tests;
 #                    file nao thieu (vd ndIDict_v2, chi dung cho tham chieu metric) thi copy tu GOLD; khong ghi de file da co.
-#   hb_my_python   : KHONG copy; m_run.py prep doc TRUC TIEP tu GOLD (chi doc) - Thanh quyet dinh 2026-12-01.
+#   hb_my_python   : KHONG copy; m_run.py prep doc TRUC TIEP tu GOLD (chi doc) - Thanh quyet dinh 2026-11-30.
 #                    Script nay chi kiem GOLD co du 5 pickle + data/stopSeq va ghi sha256 cua GOLD.
 # Ca 5 pickle cua hb_runnable_v2 phai trung sha256 voi GOLD (=> cung du lieu voi phia MY).
 set -euo pipefail
