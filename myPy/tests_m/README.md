@@ -108,7 +108,7 @@ Các điều kiện giống C-tests và E-tests:
 | Mx | 2 × 50, seed 89 | mỗi bên 1 lần | tự kiểm nhanh (smoke); R1 và R2 |
 
 Các ước lượng sau là suy luận, chưa đo:
-- `prep` của MY tốn nhiều thời gian nhất. Bước 1 duyệt 75.151.031 dòng `dfAllTransfers` (đã đếm trên bản `type34_20251227.csv`) bằng `iterrows` và giữ khoảng 9 GB CSV trong bộ nhớ.
+- `prep` của MY tốn nhiều thời gian nhất. Bước 1 duyệt 75.151.032 dòng `dfAllTransfers` (số đo trong `generate_edges_timing.json` của RUN_ID `M-20261130-smoke`) bằng `iterrows` và giữ khoảng 9 GB CSV trong bộ nhớ.
 - Kernel của MY viết bằng Python thuần. Theo C-tests, kernel `heap` của hb_fast_python chậm hơn P2 khoảng 2,2–2,4 lần cho mỗi lần tìm kiếm, nên M3 phía MY có thể vượt 30 phút.
 - Preflight của M3 yêu cầu `MemAvailable` ≥ 100 GB.
 
