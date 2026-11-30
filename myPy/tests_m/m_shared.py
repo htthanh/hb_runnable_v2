@@ -1,4 +1,5 @@
-"""M-tests (EXP-HB-009): hb_runnable_v2 (P2, calcShortestPathsSubset_v4) so voi hb_my_python (MY, pipeline v6-2026:
+"""M-tests (EXP-HB-010; lan dau EXP-HB-009 = kernel Python): hb_runnable_v2 (P2, calcShortestPathsSubset_v4) so voi
+hb_my_python (MY, pipeline v6-2026, kernel Numba K5 mac dinh:
 htthanh_generate_edges_bytype.py -> 29_part_b591a_v6-2026_build_graph.py -> 29_part_b591b1_..._v6-2026.py ->
 29_part_b591c_v6-2026_postproc.py), buoc 5 va metric ProxDens / avgDist / betweenness - helpers dung chung.
 FILE NAY GIONG HET o hb_runnable_v2/myPy/tests_m/ va hb_my_python/tests_m/ (run_m.sh kiem bang cmp).
@@ -31,7 +32,10 @@ import sys
 
 import numpy as np
 
-EXPERIMENT = 'EXP-HB-009'
+EXPERIMENT = 'EXP-HB-010'
+# Do thi cua MY (buoc prep) duoc dung lai tu cac experiment nay khi qua du kiem (bo sinh canh / bo dung do thi
+# khong doi giua EXP-HB-009 va EXP-HB-010; kernel chi o buoc 3).
+PREP_REUSE_EXPERIMENTS = ('EXP-HB-009', 'EXP-HB-010')
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 # v2: <root>/myPy/tests_m ; MY: <root>/tests_m
 _PARENT = os.path.dirname(TESTS_DIR)
@@ -45,8 +49,8 @@ TEST_IDS = ('M1', 'M2', 'M3', 'Mx')     # Mx: chi dung de tu kiem (smoke)
 SAMPLE_TESTS = ('M1', 'M2', 'Mx')       # 1 process tren mau
 FULL_TESTS = ('M3',)                    # toan khung, nhieu worker
 # Seed da dung: T0/T1 (2026, 7), T2 (11, 13), F (17, 19, 23), C (29, 31, 37, 41), D (43, 47, 53), E (59, 61, 67, 71).
-# M dung seed moi (mac dinh 73, 79, 83, 89).
-FORBIDDEN_SEEDS = {2026, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71}
+# M lan 1 / EXP-HB-009 (73, 79, 83, 89). EXP-HB-010 dung seed moi (mac dinh 97, 101, 103, 107; kiem kernel 109).
+FORBIDDEN_SEEDS = {2026, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89}
 # Thu muc output cua cac test khac: cam doc/ghi.
 FOREIGN_OUT_DIRS = ('tests_t2', os.sep + 'tests' + os.sep, 'tests_vs_runnable', 'trashSite', os.sep + 'tests_c' + os.sep,
                     'tests_vs_v2', 'tests_dial', os.sep + 'tests_e' + os.sep)
@@ -174,9 +178,15 @@ def env_info():
         ig = igraph.__version__
     except ImportError:
         ig = None
+    try:
+        import numba
+        nb = numba.__version__
+    except ImportError:
+        nb = None
     aff = sorted(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else None
     return {'host': socket.gethostname(), 'platform': platform.platform(), 'python': sys.version.split()[0],
-            'numpy': np.__version__, 'pandas': pandas.__version__, 'igraph': ig, 'cpu_count': os.cpu_count(),
+            'numpy': np.__version__, 'pandas': pandas.__version__, 'igraph': ig, 'numba': nb,
+            'cpu_count': os.cpu_count(),
             'cpu_affinity': aff if aff is None or len(aff) <= 8 else '%d cpus' % len(aff),
             'loadavg_at_start': list(os.getloadavg())}
 

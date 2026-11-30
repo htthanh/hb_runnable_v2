@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# M-tests (EXP-HB-009): hb_runnable_v2 (P2) so voi hb_my_python (MY, pipeline v6-2026), buoc 5 + metric - tinh dung
+# M-tests (EXP-HB-010; lan dau EXP-HB-009): hb_runnable_v2 (P2) so voi hb_my_python (MY, pipeline v6-2026, kernel
+# Numba K5 mac dinh), buoc 5 + metric - tinh dung
 # (moi truong, ke ca path, va metric ProxDens / avgDist / betweenness) va thoi gian. FILE NAY GIONG HET o
 # hb_runnable_v2/myPy/tests_m/ va hb_my_python/tests_m/. Chay trong tmux (session 'm'), sau m_setup_inputs.sh.
 # Chi chay khi Thanh ra lenh.
@@ -7,15 +8,19 @@
 #   RUN_ID=M-$(date +%Y%m%d) bash run_m.sh                 # mac dinh: M1 M2 M3
 #   TESTS="Mx" RUN_ID=M-...-smoke bash run_m.sh             # tu kiem nhanh (2 stopFr x 50 stopTo)
 #   MY_PREP_FROM=M-...-smoke RUN_ID=M-... bash run_m.sh     # dung lai do thi MY cua RUN_ID khac (co kiem)
+#   MY_PREP_FROM=M-20261130 ...                              # dung lai do thi cua EXP-HB-009 (bo sinh canh/do thi khong doi)
 #
 # Bien moi truong (mac dinh):
 #   V2 ($HOME/hb_runnable_v2)  MY ($HOME/hb_my_python)  PY (python)  WINDOW (7,10)
 #   GOLD ($HOME/htthanhdata/src/busnet-master-original) -- MY doc input TRUC TIEP tu day (chi doc, khong copy)
 #   MAX_LOAD (1.0)  PIN_CPU (2; de trong = khong ghim CPU)  MIN_MEM_GB_M3 (100)  MY_PREP_FROM (rong = dung moi)
-#   M1: M1_NFR (10)  M1_SEED (73) M1_REPS (3)   -- 10 stopFr x toan bo stopTo, 1 process, moi ben 3 lan
-#   M2: M2_NFR (40)  M2_SEED (79) M2_REPS (2)   -- 40 stopFr x toan bo stopTo, 1 process, moi ben 2 lan
-#   M3: M3_WORKERS (40) M3_SCHED (dynamic) M3_CHUNK (10) M3_SEED (83) -- toan khung, cung so worker, moi ben 1 lan
-#   Mx: MX_NFR (2) MX_NTO (50) MX_SEED (89)
+#   MY_KERNEL (numba; 'python' = kernel K1 nhu EXP-HB-009)
+#   KC_SEED (109) KC_NSRC (6) -- kiem kernel Numba == kernel Python (m_kernel_check.py) ngay sau prep, truoc moi test
+#   M1: M1_NFR (10)  M1_SEED (97)  M1_REPS (3)  -- 10 stopFr x toan bo stopTo, 1 process, moi ben 3 lan
+#   M2: M2_NFR (40)  M2_SEED (101) M2_REPS (2)  -- 40 stopFr x toan bo stopTo, 1 process, moi ben 2 lan
+#   M3: M3_WORKERS (40) M3_SCHED (dynamic) M3_CHUNK (10) M3_SEED (103) -- toan khung, cung so worker, moi ben 1 lan
+#   Mx: MX_NFR (2) MX_NTO (50) MX_SEED (107)
+#   (seed cua EXP-HB-009: 73, 79, 83, 89 - bi cam trong m_shared.py)
 set -uo pipefail
 V2=${V2:-$HOME/hb_runnable_v2}
 MY=${MY:-$HOME/hb_my_python}
@@ -28,10 +33,12 @@ MAX_LOAD=${MAX_LOAD:-1.0}
 PIN_CPU=${PIN_CPU-2}
 MIN_MEM_GB_M3=${MIN_MEM_GB_M3:-100}
 MY_PREP_FROM=${MY_PREP_FROM:-}
-M1_NFR=${M1_NFR:-10}; M1_SEED=${M1_SEED:-73}; M1_REPS=${M1_REPS:-3}
-M2_NFR=${M2_NFR:-40}; M2_SEED=${M2_SEED:-79}; M2_REPS=${M2_REPS:-2}
-M3_WORKERS=${M3_WORKERS:-40}; M3_SCHED=${M3_SCHED:-dynamic}; M3_CHUNK=${M3_CHUNK:-10}; M3_SEED=${M3_SEED:-83}
-MX_NFR=${MX_NFR:-2}; MX_NTO=${MX_NTO:-50}; MX_SEED=${MX_SEED:-89}
+MY_KERNEL=${MY_KERNEL:-numba}
+KC_SEED=${KC_SEED:-109}; KC_NSRC=${KC_NSRC:-6}
+M1_NFR=${M1_NFR:-10}; M1_SEED=${M1_SEED:-97}; M1_REPS=${M1_REPS:-3}
+M2_NFR=${M2_NFR:-40}; M2_SEED=${M2_SEED:-101}; M2_REPS=${M2_REPS:-2}
+M3_WORKERS=${M3_WORKERS:-40}; M3_SCHED=${M3_SCHED:-dynamic}; M3_CHUNK=${M3_CHUNK:-10}; M3_SEED=${M3_SEED:-103}
+MX_NFR=${MX_NFR:-2}; MX_NTO=${MX_NTO:-50}; MX_SEED=${MX_SEED:-107}
 D2=$V2/myPy/tests_m; DM=$MY/tests_m
 O2=$D2/out/$RUN_ID; OM=$DM/out/$RUN_ID
 SHARED="m_shared.py m_compare.py m_summary.py run_m.sh m_setup_inputs.sh README.md"
@@ -51,6 +58,10 @@ for f in $SHARED; do cmp -s "$D2/$f" "$DM/$f" || die "$f o 2 repo khac nhau (git
 grep -q "def calcShortestPathsSubset_v4" "$V2/myPy/ttgAnalysisMultip_v2.py" || die "V2 chua co P2"
 grep -q "class HeapSearch" "$MY"/29_part_b591b1_*_v6-2026.py 2>/dev/null || die "MY chua co v6 ban K1 (git pull hb_my_python)"
 [ -f "$MY/29_part_b591a_v6-2026_build_graph.py" ] && [ -f "$MY/29_part_b591c_v6-2026_postproc.py" ] || die "MY thieu builder/postproc"
+case "$MY_KERNEL" in numba|python) ;; *) die "MY_KERNEL phai la numba hoac python";; esac
+grep -q "def compile_numba_kernel" "$MY"/29_part_b591b1_*_v6-2026.py 2>/dev/null || die "MY chua co kernel Numba K5 (git pull hb_my_python)"
+[ -f "$DM/m_kernel_check.py" ] || die "MY thieu tests_m/m_kernel_check.py"
+if [ "$MY_KERNEL" = numba ]; then $PY -c "import numba" 2>/dev/null || die "moi truong thieu numba (pip install numba)"; fi
 for f in GttTransit_v2.pkl dfNdDetails_v2.pkl dfAllTransfers.pkl stopPairsDist.pkl ndIDict_v2.pkl; do
   p=$V2/myPy/outputs/pickles/$f; [ -f "$p" ] && [ ! -L "$p" ] || die "thieu $p hoac la symlink (chay m_setup_inputs.sh)"
   p=$GOLD/myPy/outputs/pickles/$f; [ -f "$p" ] || die "thieu input golden $p"
@@ -73,7 +84,7 @@ esac
 
 mkdir -p "$O2" "$OM"
 exec > >(tee -a "$O2/run_m.log") 2>&1
-echo "[$(ts)] ===== run_m START RUN_ID=$RUN_ID TESTS=$TESTS WINDOW=$WINDOW MY_PREP_FROM=${MY_PREP_FROM:-<moi>}"
+echo "[$(ts)] ===== run_m START RUN_ID=$RUN_ID TESTS=$TESTS WINDOW=$WINDOW MY_PREP_FROM=${MY_PREP_FROM:-<moi>} MY_KERNEL=$MY_KERNEL"
 echo "V2=$V2 @ $(git -C "$V2" rev-parse --short HEAD)   MY=$MY @ $(git -C "$MY" rev-parse --short HEAD)   load=$LOAD   pin='${PIN}'"
 (lscpu 2>/dev/null | grep -E "Model name|^CPU\(s\)|Thread|MHz" || sysctl -n machdep.cpu.brand_string) | sed 's/^/  /'
 cp -p "$0" "$O2/run_m.sh.used" 2>/dev/null || true
@@ -87,6 +98,14 @@ else
   (cd "$DM" && $PY m_run.py prep --run-id "$RUN_ID" --window "$WINDOW" --gold "$GOLD") || die "MY prep that bai"
 fi
 echo "[$(ts)] END   prep MY"
+
+# ---------- MY: kernel Numba (K5) phai trung tung phan tu voi kernel Python (K1), truoc moi test ----------
+if [ "$MY_KERNEL" = numba ]; then
+  echo "[$(ts)] START kernel check (seed $KC_SEED, $KC_NSRC nguon tren do thi that)"
+  (cd "$DM" && $PIN $PY m_kernel_check.py --out "$OM/kernel_check.json" --graph "$OM/prep/graph.npz" \
+      --n-sources "$KC_NSRC" --seed "$KC_SEED") || die "kernel Numba KHAC kernel Python (xem $OM/kernel_check.json)"
+  echo "[$(ts)] END   kernel check"
+fi
 
 # Lam nong page cache cho input cua CA HAI ben (cong bang)
 t0=$(date +%s); cat "$V2"/myPy/outputs/pickles/*.pkl "$OM"/prep/graph*.np* > /dev/null; echo "[$(ts)] warm page cache $(( $(date +%s) - t0 )) s"
@@ -102,6 +121,7 @@ run1() {  # run1 <P2|MY> <test> <rep> [extra args]
   local dir=$D2
   [ "$who" = MY ] && dir=$DM
   echo "[$(ts)] START $t $who r$r"
+  [ "$who" = MY ] && set -- "$@" --kernel "$MY_KERNEL"
   (cd "$dir" && $PIN_CMD $PY m_run.py run --run-id "$RUN_ID" --test-id "$t" --rep "$r" "$@") || { echo "RUN FAILED $t $who r$r"; FAIL=1; }
   echo "[$(ts)] END   $t $who r$r"
 }

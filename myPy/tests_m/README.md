@@ -1,4 +1,12 @@
-# M-tests (EXP-HB-009): hb_runnable_v2 (P2) so với hb_my_python (MY, pipeline v6-2026), bước 5 và metric
+# M-tests (EXP-HB-010; lần đầu EXP-HB-009): hb_runnable_v2 (P2) so với hb_my_python (MY, pipeline v6-2026), bước 5 và metric
+
+**EXP-HB-010 (từ 2026-11-30).** MY chạy kernel Numba K5 (cùng heap, cùng thứ tự phá hoà với kernel Python K1, chỉ khác ngôn ngữ cài đặt), chọn bằng `MY_KERNEL` (mặc định `numba`; `python` = như EXP-HB-009). Thay đổi so với EXP-HB-009:
+- seed mới 97, 101, 103, 107 (kiểm kernel 109); seed 73, 79, 83, 89 của EXP-HB-009 bị chặn trong code;
+- ngay sau `prep`, `m_kernel_check.py` (chỉ có ở MY) so kernel Numba với kernel Python trên 300 đồ thị tổng hợp và `KC_NSRC` nguồn của đồ thị thật: `dist[]`, `parent[]`, thứ tự đỉnh được chạm và path phải trùng từng phần tử, nếu không `run_m.sh` dừng trước mọi test;
+- manifest của MY ghi `kernel`, `jit_s` (thời gian biên dịch JIT, nằm trong `load_s`) và phiên bản numba; `m_summary.md` ghi kernel của hai bên và kết quả kiểm kernel;
+- đồ thị của MY có thể dùng lại từ `M-20261130` (EXP-HB-009) qua `MY_PREP_FROM`, vì bộ sinh cạnh và bộ dựng đồ thị không đổi (vẫn kiểm cửa sổ, sha256 input, git blob và sha256 đồ thị).
+
+Điều kiện công bằng bổ sung: kernel Numba chạy một luồng (không `parallel=True`), như igraph `get_shortest_paths` của P2; thời gian JIT được đo và cộng vào `load_s`. Hai bên đều điều phối bằng Python và chạy kernel đã biên dịch (P2: igraph viết bằng C; MY: Numba/LLVM). Mọi mức tăng tốc so với EXP-HB-009 là đóng góp cài đặt, không phải thuật toán: độ phức tạp mỗi lần tìm kiếm vẫn là O((V + E) log V).
 
 Bộ test so sánh trực tiếp bản P2 của `hb_runnable_v2` (`calcShortestPathsSubset_v4`) với pipeline v6-2026 của `hb_my_python`. Pipeline v6 gồm bốn bước:
 1. `htthanh_generate_edges_bytype.py`: xuất cạnh ra CSV;
@@ -68,7 +76,7 @@ Riêng `m_run.py` khác nhau giữa hai repo, vì mỗi repo chỉ chạy code c
 | | T | F | C | D | E | **M** |
 |---|---|---|---|---|---|---|
 | RUN_ID | `T2-` | `F-` | `C-` | `D-` | `E-` | **`M-`** (bắt buộc) |
-| Seed | 2026, 7, 11, 13 | 17, 19, 23 | 29, 31, 37, 41 | 43, 47, 53 | 59, 61, 67, 71 | **73, 79, 83, 89**; seed cũ bị chặn trong code |
+| Seed | 2026, 7, 11, 13 | 17, 19, 23 | 29, 31, 37, 41 | 43, 47, 53 | 59, 61, 67, 71 | EXP-HB-009: 73, 79, 83, 89; **EXP-HB-010: 97, 101, 103, 107, kiểm kernel 109**; seed cũ bị chặn trong code |
 | Output | `tests*/out` | `tests_vs_runnable/out` | `tests_c/out`, `tests_vs_v2/out` | `tests_dial/out` | `tests_e/out` | **`myPy/tests_m/out/<RUN_ID>`**, **`hb_my_python/tests_m/out/<RUN_ID>`** |
 | tmux | `t01`, `t2` | `f` | `c` | `d` | `e` | **`m`** |
 
@@ -89,7 +97,7 @@ Các điều kiện giống C-tests và E-tests:
 
 | Thành phần | P2 | MY |
 |---|---|---|
-| `load_s` | đọc 4 pickle | `v6.load_graph` |
+| `load_s` | đọc 4 pickle | `v6.load_graph`, gồm biên dịch JIT nếu kernel Numba (`jit_s`, báo riêng) |
 | `prep_s` | `addTransferEdgesAllStops`, mỗi lần chạy | bước 1 + bước 2, một lần cho mỗi RUN_ID, báo cáo riêng (có thể lên tới hàng giờ, chưa đo) |
 | `kernel_s` ở M1/M2/Mx | `calcShortestPathsSubset_v4`, trừ thời gian ghi output | tổng thời gian tìm đường theo từng stopFr của v6 (chọn ứng viên, đi bộ, tìm kiếm, chọn nodeTo, dựng path) |
 | `kernel_s` ở M3 | wall của Pool | wall của Pool, **gồm cả** phần cộng metric và ghi file của v6; tổng thời gian tìm đường thuần được báo riêng (`search_s_sum`) |
@@ -102,12 +110,12 @@ Các điều kiện giống C-tests và E-tests:
 ## Thiết kế test
 | Test | Mẫu | Lần chạy | Mục đích |
 |---|---|---|---|
-| **M1** | 10 stopFr × toàn bộ stopTo, seed 73 | mỗi bên 3 lần, 1 process, xen kẽ | thời gian kernel (mean ± std); R1; R2 ở cặp rep 1 |
-| **M2** | 40 stopFr × toàn bộ stopTo, seed 79 | mỗi bên 2 lần, 1 process, xen kẽ | phân bố theo stopFr; hồi quy s = a + b·n_search; R1; R2 ở cặp rep 1 |
-| **M3** | toàn khung (4.350 × 4.350), seed 83 | mỗi bên 1 lần, 40 worker | thời gian toàn khung; R1 theo khoá (khoảng 17,66 triệu record); R3 |
-| Mx | 2 × 50, seed 89 | mỗi bên 1 lần | tự kiểm nhanh (smoke); R1 và R2 |
+| **M1** | 10 stopFr × toàn bộ stopTo, seed 97 (EXP-HB-009: 73) | mỗi bên 3 lần, 1 process, xen kẽ | thời gian kernel (mean ± std); R1; R2 ở cặp rep 1 |
+| **M2** | 40 stopFr × toàn bộ stopTo, seed 101 (EXP-HB-009: 79) | mỗi bên 2 lần, 1 process, xen kẽ | phân bố theo stopFr; hồi quy s = a + b·n_search; R1; R2 ở cặp rep 1 |
+| **M3** | toàn khung (4.350 × 4.350), seed 103 (EXP-HB-009: 83) | mỗi bên 1 lần, 40 worker | thời gian toàn khung; R1 theo khoá (khoảng 17,66 triệu record); R3 |
+| Mx | 2 × 50, seed 107 (EXP-HB-009: 89) | mỗi bên 1 lần | tự kiểm nhanh (smoke); R1 và R2 |
 
-Các ước lượng sau là suy luận, chưa đo:
+Số đo của EXP-HB-009 (RUN_ID `M-20261130`, kernel Python): prep của MY 10.142 s (bước sinh `type34` 9.820 s); kernel MY/P2 1,13× (M1), 0,91× (M2), 1,40× (M3). Các ước lượng viết trước lần chạy đó (giữ để đối chiếu):
 - `prep` của MY tốn nhiều thời gian nhất. Bước 1 duyệt 75.151.032 dòng `dfAllTransfers` (số đo trong `generate_edges_timing.json` của RUN_ID `M-20261130-smoke`) bằng `iterrows` và giữ khoảng 9 GB CSV trong bộ nhớ.
 - Kernel của MY viết bằng Python thuần. Theo C-tests, kernel `heap` của hb_fast_python chậm hơn P2 khoảng 2,2–2,4 lần cho mỗi lần tìm kiếm, nên M3 phía MY có thể vượt 30 phút.
 - Preflight của M3 yêu cầu `MemAvailable` ≥ 100 GB.
@@ -118,10 +126,16 @@ cd ~/hb_runnable_v2 && git pull
 cd ~ && [ -d hb_my_python ] || git clone https://github.com/htthanh/hb_my_python.git; cd ~/hb_my_python && git pull
 bash ~/hb_runnable_v2/myPy/tests_m/m_setup_inputs.sh                 # Bước 0: kiểm input (copy phần còn thiếu cho P2; MY đọc thẳng golden)
 tmux new -s m
-conda activate htt_env          # cần numpy, pandas, igraph, pyproj (pyproj cho bước 1 của MY)
+conda activate htt_env          # cần numpy, pandas, igraph, pyproj (bước 1 của MY), numba (kernel K5 của MY)
 cd ~/hb_runnable_v2/myPy/tests_m
 TESTS="Mx" RUN_ID=M-$(date +%Y%m%d)-smoke bash run_m.sh               # tự kiểm nhanh (gồm prep của MY)
 MY_PREP_FROM=M-$(date +%Y%m%d)-smoke RUN_ID=M-$(date +%Y%m%d) bash run_m.sh   # M1 M2 M3, dùng lại đồ thị đã kiểm
+```
+
+EXP-HB-010 (kernel Numba), dùng lại đồ thị của `M-20261130`, không cần chạy lại bước 1 (khoảng 2,8 giờ):
+```bash
+TESTS="Mx" MY_PREP_FROM=M-20261130 RUN_ID=M-$(date +%Y%m%d)-nb-smoke bash run_m.sh   # gồm kiểm kernel
+MY_PREP_FROM=M-20261130 RUN_ID=M-$(date +%Y%m%d)-nb bash run_m.sh                     # M1 M2 M3
 ```
 
 Kết quả: `myPy/tests_m/out/<RUN_ID>/m_summary.md` (bản sao ở `hb_my_python/tests_m/out/<RUN_ID>/`), `compare_*.json`, `run_m.log`. Mã thoát của `run_m.sh`: 0 nếu mọi phép so đạt, 1 nếu có sai khác hoặc một lần chạy thất bại, 2 nếu preflight dừng.

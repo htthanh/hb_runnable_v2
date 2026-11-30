@@ -70,13 +70,34 @@ def main():
         collect(roots['hb_my_python'], 'hb_my_python', a.run_id)
     cmps = [M.load_json(p) for p in sorted(glob.glob(os.path.join(M.OUT_ROOT, a.run_id, 'compare_*.json')))]
     S = {'experiment': M.EXPERIMENT, 'run_id': a.run_id, 'tests': {}}
-    md = ['# M-tests (EXP-HB-009) - %s: hb_runnable_v2 (P2) so voi hb_my_python (MY, pipeline v6-2026)' % a.run_id, '',
+    my_k = sorted({'%s (numba %s)' % (r.get('kernel', 'python'), (r.get('env') or {}).get('numba'))
+                   if r.get('kernel') == 'numba' else r.get('kernel', 'python') for r in runs if r['label'] == 'MY'})
+    my_jit = [r.get('jit_s') for r in runs if r['label'] == 'MY' and r.get('jit_s') is not None]
+    md = ['# M-tests (%s) - %s: hb_runnable_v2 (P2) so voi hb_my_python (MY, pipeline v6-2026)'
+          % (M.EXPERIMENT, a.run_id), '',
+          'Kernel MY: %s; JIT %s s (nam trong load s cua MY). Kernel P2: igraph %s (C).'
+          % (', '.join(my_k) or '-', ('%.2f-%.2f' % (min(my_jit), max(my_jit))) if my_jit else '-',
+             (runs[0].get('env') or {}).get('igraph') if runs else '-'), '',
           'Ty so = MY / P2 (> 1: P2 nhanh hon). kernel P2 = calcShortestPathsSubset_v4 (tru ghi output). kernel MY: '
           'M1/M2/Mx = tong thoi gian tim duong cua v6 theo stopFr; M3 = wall cua Pool (gom cong metric va ghi file). '
           'prep MY = buoc 1 + buoc 2 (mot lan cho RUN_ID); prep P2 = addTransferEdgesAllStops.', '',
           '## Thoi gian va bo nho', '',
           '| Test | Ben | n | load s | prep s | kernel s | kernel s/stopFr | metric s (MY) | postproc s (MY) | '
           'tong (load+prep+kernel) s | maxRSS MiB |', '|---|---|---|---|---|---|---|---|---|---|---|']
+    S['my_kernel'], S['my_jit_s'] = my_k, my_jit
+    kc_path = os.path.join(roots['hb_my_python'], M.TESTS_SUBDIR['hb_my_python'], 'out', a.run_id, 'kernel_check.json')
+    if os.path.isfile(kc_path):
+        kc = M.load_json(kc_path)
+        S['kernel_check'] = {k: kc.get(k) for k in ('ok', 'numba', 'jit_s', 'synthetic', 'real')}
+        rl = kc.get('real') or {}
+        ps = rl.get('per_search') or []
+        at = md.index('## Thoi gian va bo nho')
+        md[at:at] = ['Kiem kernel (m_kernel_check.py, truoc moi test): %s; tong hop %d lan tim kiem, %d lech; do thi that %d '
+               'nguon, %d lech%s.' % ('DAT' if kc.get('ok') else 'KHONG DAT', kc['synthetic']['n_runs'],
+                                      kc['synthetic']['n_mismatch'], len(ps), rl.get('n_mismatch', 0),
+                                      '; python %.2f s, numba %.3f s moi lan tim kiem' % (
+                                          sum(x['python_s'] for x in ps) / len(ps),
+                                          sum(x['numba_s'] for x in ps) / len(ps)) if ps else ''), '']
     for tid in [t for t in M.TEST_IDS if any(r['test_id'] == t for r in runs)]:
         T = {}
         for lab in ('P2', 'MY'):
